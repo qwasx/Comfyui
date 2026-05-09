@@ -70,9 +70,34 @@ function formatBytes(bytes) {
 async function loadConfig() {
   const res = await fetch("/api/config");
   const data = await readJson(res);
-  state.comfyBase = state.comfyBase || data.default_base;
+
+  // 从 URL 读取 api 参数
+  const params = new URLSearchParams(window.location.search);
+  const urlBase = params.get("api");
+
+  // 优先级：
+  // 1. URL 参数
+  // 2. localStorage
+  // 3. 默认配置
+  state.comfyBase =
+    urlBase ||
+    state.comfyBase ||
+    data.default_base;
+
+  // 自动规范化 URL
+  try {
+    state.comfyBase = normalizeComfyUrl(state.comfyBase);
+  } catch (error) {
+    console.error(error);
+  }
+
+  // 填入输入框
   els.comfyUrl.value = state.comfyBase;
+
+  // 保存本地缓存
   localStorage.setItem("comfyBase", state.comfyBase);
+
+  // 自动检查连接状态
   await checkStatus();
 }
 
